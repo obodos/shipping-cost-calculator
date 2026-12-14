@@ -31,6 +31,7 @@ Standard Spring Boot layered architecture. Keep it simple — controller calls s
 - **service/** — All business logic and orchestration. Testable without a Spring context. Keeps HTTP and persistence concerns out.
 - **model/** — Domain objects, request/response DTOs, enums, value objects. Immutable where practical; no business logic.
 - **repository/** — Data access. Only present when the project uses a database.
+- **exception/** — Domain exceptions thrown by services and mapped to HTTP statuses by controllers. No web or Spring types.
 
 Layer rules: controllers never contain business logic; services never import controller-layer or web types; models hold data, not logic. The `architecture-guardian` agent enforces these boundaries.
 

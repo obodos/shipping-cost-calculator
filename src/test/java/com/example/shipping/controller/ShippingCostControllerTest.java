@@ -1,5 +1,6 @@
 package com.example.shipping.controller;
 
+import com.example.shipping.exception.InvalidWeightException;
 import com.example.shipping.model.DistanceZone;
 import com.example.shipping.model.ShippingCost;
 import com.example.shipping.model.ShippingRequest;
@@ -46,5 +47,20 @@ class ShippingCostControllerTest {
                 .extractingPath("$.breakdown.baseRate")
                 .convertTo(BIG_DECIMAL)
                 .isEqualByComparingTo("2.99");
+    }
+
+    @Test
+    @DisplayName("The one where a rejected weight is returned as a 400 validation error")
+    void rejectedWeightIsReturnedAsBadRequest() {
+        given(service.calculate(new ShippingRequest(
+                new BigDecimal("0.00"), DistanceZone.DOMESTIC, new BigDecimal("10.00"))))
+                .willThrow(new InvalidWeightException("Weight must be greater than 0kg"));
+
+        assertThat(mvc.post().uri("/api/shipping/calculate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        { "weightKg": 0.00, "zone": "DOMESTIC", "orderTotal": 10.00 }
+                        """))
+                .hasStatus(400);
     }
 }

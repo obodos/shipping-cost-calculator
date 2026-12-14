@@ -86,4 +86,46 @@ class WeightTiersAcceptanceIT {
                     .isEqualByComparingTo(expectedTotal);
         }
     }
+
+    @Nested
+    @DisplayName("Must accept only weights greater than 0kg and no more than 50kg")
+    class WeightBounds {
+
+        @ParameterizedTest(name = "The one where {0}kg is accepted and costs \u00a3{1}")
+        @CsvSource({
+                "0.01, 2.99",    // smallest positive weight is valid
+                "50.00, 23.99",  // boundary: max accepted (\u00a38.99 + 30 \u00d7 \u00a30.50)
+        })
+        void validBoundaryWeightsAreAccepted(String weightKg, String expectedTotal) {
+            MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            { "weightKg": %s, "zone": "DOMESTIC", "orderTotal": 10.00 }
+                            """.formatted(weightKg))
+                    .exchange();
+
+            assertThat(result).hasStatusOk();
+            assertThat(result).bodyJson()
+                    .extractingPath("$.totalCost")
+                    .convertTo(BIG_DECIMAL)
+                    .isEqualByComparingTo(expectedTotal);
+        }
+
+        @ParameterizedTest(name = "The one where {0}kg is rejected as a validation error")
+        @CsvSource({
+                "0.00",    // zero weight not allowed
+                "-3.00",   // negative weight not allowed
+                "50.01",   // above the 50kg maximum
+        })
+        void outOfBoundsWeightsAreRejected(String weightKg) {
+            MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            { "weightKg": %s, "zone": "DOMESTIC", "orderTotal": 10.00 }
+                            """.formatted(weightKg))
+                    .exchange();
+
+            assertThat(result).hasStatus(400);
+        }
+    }
 }

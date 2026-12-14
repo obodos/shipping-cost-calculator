@@ -1,5 +1,6 @@
 package com.example.shipping.service;
 
+import com.example.shipping.exception.InvalidWeightException;
 import com.example.shipping.model.DistanceZone;
 import com.example.shipping.model.ShippingCost;
 import com.example.shipping.model.ShippingRequest;
@@ -11,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ShippingCostServiceTest {
 
@@ -37,5 +39,21 @@ class ShippingCostServiceTest {
 
         assertThat(cost.breakdown().surcharge()).isEqualByComparingTo(expectedSurcharge);
         assertThat(cost.totalCost()).isEqualByComparingTo(expectedTotal);
+    }
+
+    @Test
+    @DisplayName("The one where 0.00kg is rejected as a validation error")
+    void zeroWeightIsRejected() {
+        assertThatThrownBy(() -> service.calculate(new ShippingRequest(
+                new BigDecimal("0.00"), DistanceZone.DOMESTIC, new BigDecimal("10.00"))))
+                .isInstanceOf(InvalidWeightException.class);
+    }
+
+    @Test
+    @DisplayName("The one where 50.01kg is rejected as a validation error")
+    void weightAbove50KgIsRejected() {
+        assertThatThrownBy(() -> service.calculate(new ShippingRequest(
+                new BigDecimal("50.01"), DistanceZone.DOMESTIC, new BigDecimal("10.00"))))
+                .isInstanceOf(InvalidWeightException.class);
     }
 }
