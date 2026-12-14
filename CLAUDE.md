@@ -1,6 +1,8 @@
 # Spring Boot SDD Starter
 
-A starter for building Spring Boot services with a Spec-Driven Development (SDD) workflow. It ships with a `.claude/` toolchain (hooks, agents, commands) that drives a test-first workflow, enforces specs, and guards architecture boundaries.
+A starter for building Spring Boot services with a Spec-Driven Development (SDD) workflow. 
+It ships with a `.claude/` toolchain (hooks, agents, commands , rules ,skills) that drives a 
+test-first workflow, enforces specs, and guards architecture boundaries.
 
 <!-- ADAPT: This file is the single most important input for Claude — it's read
      before any work. Every section below is a working default for a standard
