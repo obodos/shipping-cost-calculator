@@ -1,6 +1,8 @@
 # Spring Boot SDD Starter
 
-A starter for building Spring Boot services with a Spec-Driven Development (SDD) workflow. It ships with a `.claude/` toolchain (hooks, agents, commands) that drives a test-first workflow, enforces specs, and guards architecture boundaries.
+A starter for building Spring Boot services with a Spec-Driven Development (SDD) workflow. 
+It ships with a `.claude/` toolchain (hooks, agents, commands , rules ,skills) that drives a 
+test-first workflow, enforces specs, and guards architecture boundaries.
 
 <!-- ADAPT: This file is the single most important input for Claude — it's read
      before any work. Every section below is a working default for a standard
@@ -29,6 +31,7 @@ Standard Spring Boot layered architecture. Keep it simple — controller calls s
 - **service/** — All business logic and orchestration. Testable without a Spring context. Keeps HTTP and persistence concerns out.
 - **model/** — Domain objects, request/response DTOs, enums, value objects. Immutable where practical; no business logic.
 - **repository/** — Data access. Only present when the project uses a database.
+- **exception/** — Domain exceptions thrown by services and mapped to HTTP statuses by controllers. No web or Spring types.
 
 Layer rules: controllers never contain business logic; services never import controller-layer or web types; models hold data, not logic. The `architecture-guardian` agent enforces these boundaries.
 

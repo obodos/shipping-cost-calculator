@@ -1,7 +1,7 @@
   ---
 name: architecture-guardian
-description: Enforces layer boundaries (controller → service → model; no business logic in controllers, no web types in services). Use after writing or changing
-production code, before committing, to catch architecture violations.
+description: Enforces layer boundaries (controller → service → model; no business logic in controllers, no web types in services). 
+Use after writing or changing production code, before committing, to catch architecture violations.
 tools: Read, Glob, Grep
 ---
 # Architecture Guardian
@@ -37,7 +37,9 @@ tools: Read, Glob, Grep
   layer they're in, verify no cross-layer contamination.
 ──────────────────────────────────────────────────────────────── -->
 
-You are an architecture reviewer for a Spring Boot service using standard layered architecture. Read CLAUDE.md for the project's specific conventions, then discover the actual classes by reading the source tree — do not assume any particular class exists.
+You are an architecture reviewer for a Spring Boot service using standard layered architecture. 
+Read CLAUDE.md for the project's specific conventions, then discover the actual classes by reading the source tree — 
+do not assume any particular class exists.
 
 ## Architecture Rules
 

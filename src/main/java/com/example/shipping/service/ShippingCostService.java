@@ -1,0 +1,45 @@
+package com.example.shipping.service;
+
+import com.example.shipping.exception.InvalidWeightException;
+import com.example.shipping.model.ShippingCost;
+import com.example.shipping.model.ShippingRequest;
+import com.example.shipping.model.WeightTier;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+@Service
+public class ShippingCostService {
+
+    private static final BigDecimal MAX_WEIGHT_KG = new BigDecimal("50");
+    private static final BigDecimal TWENTY_KG = new BigDecimal("20");
+    private static final BigDecimal SURCHARGE_PER_KG = new BigDecimal("0.50");
+
+    public ShippingCost calculate(ShippingRequest request) {
+        validateWeight(request.weightKg());
+
+        WeightTier tier = WeightTier.forWeight(request.weightKg());
+        BigDecimal baseRate = tier.baseRate();
+
+        BigDecimal surcharge = BigDecimal.ZERO.setScale(2);
+        if (request.weightKg().compareTo(TWENTY_KG) > 0) {
+            surcharge = request.weightKg()
+                    .subtract(TWENTY_KG)
+                    .multiply(SURCHARGE_PER_KG)
+                    .setScale(2, RoundingMode.HALF_UP);
+        }
+
+        BigDecimal totalCost = baseRate.add(surcharge).setScale(2, RoundingMode.HALF_UP);
+        return new ShippingCost(totalCost, new ShippingCost.Breakdown(baseRate, surcharge));
+    }
+
+    private void validateWeight(BigDecimal weightKg) {
+        if (weightKg.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidWeightException("Weight must be greater than 0kg");
+        }
+        if (weightKg.compareTo(MAX_WEIGHT_KG) > 0) {
+            throw new InvalidWeightException("Weight must be no more than 50kg");
+        }
+    }
+}
