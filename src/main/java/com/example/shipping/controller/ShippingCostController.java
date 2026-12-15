@@ -1,5 +1,6 @@
 package com.example.shipping.controller;
 
+import com.example.shipping.exception.InvalidOrderTotalException;
 import com.example.shipping.exception.InvalidWeightException;
 import com.example.shipping.exception.InvalidZoneException;
 import com.example.shipping.model.DistanceZone;
@@ -30,6 +31,12 @@ public class ShippingCostController {
     @PostMapping("/calculate")
     public ShippingCost calculate(@RequestBody ShippingRequest request) {
         return service.calculate(request);
+    }
+
+    @ExceptionHandler(InvalidOrderTotalException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse rejectInvalidOrderTotal(InvalidOrderTotalException e) {
+        return new ErrorResponse(e.getMessage());
     }
 
     @ExceptionHandler(InvalidWeightException.class)

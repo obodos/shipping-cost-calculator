@@ -1,5 +1,6 @@
 package com.example.shipping.service;
 
+import com.example.shipping.exception.InvalidOrderTotalException;
 import com.example.shipping.exception.InvalidWeightException;
 import com.example.shipping.exception.InvalidZoneException;
 import com.example.shipping.model.DistanceZone;
@@ -107,5 +108,51 @@ class ShippingCostServiceTest {
                 null, DistanceZone.DOMESTIC, new BigDecimal("10.00"))))
                 .isInstanceOf(InvalidWeightException.class)
                 .hasMessage("Weight is required");
+    }
+
+    @ParameterizedTest(name = "The one where a domestic 3kg order of £{0} costs £{1} (freeShippingApplied={2})")
+    @CsvSource({
+            "80.00, 0.00, true",   // normal case — above threshold
+            "75.00, 0.00, true",   // boundary — exactly at threshold: qualifies
+            "74.99, 4.99, false",  // boundary — one penny below: pays full zoned rate
+    })
+    void domesticOrderAtOrAboveThresholdGetsFreeShipping(
+            String orderTotal, String expectedTotalCost, boolean expectedFreeShippingApplied) {
+        ShippingCost cost = service.calculate(new ShippingRequest(
+                new BigDecimal("3.00"), DistanceZone.DOMESTIC, new BigDecimal(orderTotal)));
+
+        assertThat(cost.totalCost()).isEqualByComparingTo(expectedTotalCost);
+        assertThat(cost.breakdown().freeShippingApplied()).isEqualTo(expectedFreeShippingApplied);
+    }
+
+    @Test
+    @DisplayName("The one where a missing order total is rejected with \"Order total is required\"")
+    void missingOrderTotalIsRejected() {
+        assertThatThrownBy(() -> service.calculate(new ShippingRequest(
+                new BigDecimal("3.00"), DistanceZone.DOMESTIC, null)))
+                .isInstanceOf(InvalidOrderTotalException.class)
+                .hasMessage("Order total is required");
+    }
+
+    @Test
+    @DisplayName("The one where a negative order total is rejected with \"Order total must not be negative\"")
+    void negativeOrderTotalIsRejected() {
+        assertThatThrownBy(() -> service.calculate(new ShippingRequest(
+                new BigDecimal("3.00"), DistanceZone.DOMESTIC, new BigDecimal("-1.00"))))
+                .isInstanceOf(InvalidOrderTotalException.class)
+                .hasMessage("Order total must not be negative");
+    }
+
+    @ParameterizedTest(name = "The one where a {0} 3kg order of £200.00 still costs £{1}")
+    @CsvSource({
+            "EUROPEAN,      7.49",
+            "INTERNATIONAL, 12.48",
+    })
+    void nonDomesticOrdersNeverGetFreeShipping(DistanceZone zone, String expectedTotalCost) {
+        ShippingCost cost = service.calculate(new ShippingRequest(
+                new BigDecimal("3.00"), zone, new BigDecimal("200.00")));
+
+        assertThat(cost.totalCost()).isEqualByComparingTo(expectedTotalCost);
+        assertThat(cost.breakdown().freeShippingApplied()).isFalse();
     }
 }

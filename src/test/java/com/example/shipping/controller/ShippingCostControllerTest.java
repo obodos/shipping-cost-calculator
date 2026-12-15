@@ -1,5 +1,6 @@
 package com.example.shipping.controller;
 
+import com.example.shipping.exception.InvalidOrderTotalException;
 import com.example.shipping.exception.InvalidZoneException;
 import com.example.shipping.model.ShippingRequest;
 import com.example.shipping.service.ShippingCostService;
@@ -40,6 +41,44 @@ class ShippingCostControllerTest {
         assertThat(result).bodyJson()
                 .extractingPath("$.error")
                 .isEqualTo("Zone is not recognised");
+    }
+
+    @Test
+    @DisplayName("The one where a negative order total is rejected with 400 and an error message")
+    void negativeOrderTotalIsRejectedWith400AndErrorMessage() {
+        given(service.calculate(any(ShippingRequest.class)))
+                .willThrow(new InvalidOrderTotalException("Order total must not be negative"));
+
+        MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        { "weightKg": 3.00, "zone": "DOMESTIC", "orderTotal": -1.00 }
+                        """)
+                .exchange();
+
+        assertThat(result).hasStatus(400);
+        assertThat(result).bodyJson()
+                .extractingPath("$.error")
+                .isEqualTo("Order total must not be negative");
+    }
+
+    @Test
+    @DisplayName("The one where a missing order total is rejected with 400 and an error message")
+    void missingOrderTotalIsRejectedWith400AndErrorMessage() {
+        given(service.calculate(any(ShippingRequest.class)))
+                .willThrow(new InvalidOrderTotalException("Order total is required"));
+
+        MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        { "weightKg": 3.00, "zone": "DOMESTIC" }
+                        """)
+                .exchange();
+
+        assertThat(result).hasStatus(400);
+        assertThat(result).bodyJson()
+                .extractingPath("$.error")
+                .isEqualTo("Order total is required");
     }
 
     @Test
