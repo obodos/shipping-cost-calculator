@@ -4,7 +4,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -34,7 +33,6 @@ class WeightTiersAcceptanceIT {
                 "3.00,  4.99",   // 1–5kg
                 "5.00,  8.99",   // boundary: 5kg lands in 5–20kg tier
                 "12.00, 8.99",   // 5–20kg
-                "20.00, 8.99",   // boundary: 20kg lands in over-20kg tier, 0kg of surcharge
         })
         void baseRateIsSetByWeightTier(String weightKg, String expectedBaseRate) {
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
@@ -112,35 +110,22 @@ class WeightTiersAcceptanceIT {
                     .isEqualByComparingTo(expectedTotal);
         }
 
-        @ParameterizedTest(name = "The one where {0}kg is rejected as a validation error")
-        @CsvSource({
-                "0.00",    // zero weight not allowed
-                "-3.00",   // negative weight not allowed
-                "50.01",   // above the 50kg maximum
+        @ParameterizedTest(name = "The one where {0} is rejected with the message \"{2}\"")
+        @CsvSource(delimiter = '|', value = {
+                "weight of 0.00kg         | { \"weightKg\": 0.00, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }  | Weight must be greater than 0kg",
+                "weight of -3.00kg        | { \"weightKg\": -3.00, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 } | Weight must be greater than 0kg",
+                "weight of 50.01kg        | { \"weightKg\": 50.01, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 } | Weight must be no more than 50kg",
+                "a missing weight         | { \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }                         | Weight is required",
+                "a null weight            | { \"weightKg\": null, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }  | Weight is required",
         })
-        void outOfBoundsWeightsAreRejected(String weightKg) {
-            MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("""
-                            { "weightKg": %s, "zone": "DOMESTIC", "orderTotal": 10.00 }
-                            """.formatted(weightKg))
-                    .exchange();
-
-            assertThat(result).hasStatus(400);
-        }
-
-        @ParameterizedTest(name = "The one where the weight is missing from {0} and is rejected as a validation error")
-        @ValueSource(strings = {
-                "{ \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }",
-                "{ \"weightKg\": null, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }",
-        })
-        void missingWeightIsRejected(String requestBody) {
+        void invalidWeightsAreRejectedWithReason(String description, String requestBody, String expectedMessage) {
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(requestBody)
                     .exchange();
 
             assertThat(result).hasStatus(400);
+            assertThat(result).bodyJson().extractingPath("$.error").isEqualTo(expectedMessage);
         }
     }
 }

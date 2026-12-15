@@ -1,6 +1,7 @@
 package com.example.shipping.controller;
 
 import com.example.shipping.exception.InvalidWeightException;
+import com.example.shipping.model.ErrorResponse;
 import com.example.shipping.model.ShippingCost;
 import com.example.shipping.model.ShippingRequest;
 import com.example.shipping.service.ShippingCostService;
@@ -29,6 +30,7 @@ public class ShippingCostController {
 
     @ExceptionHandler(InvalidWeightException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public void rejectInvalidRequest() {
+    public ErrorResponse rejectInvalidRequest(InvalidWeightException e) {
+        return new ErrorResponse(e.getMessage());
     }
 }
