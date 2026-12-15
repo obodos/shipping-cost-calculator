@@ -51,13 +51,13 @@ class WeightTiersAcceptanceIT {
     }
 
     @Nested
-    @DisplayName("Must add \u00a30.50 for every kg over 20kg on top of the \u00a38.99 base, charged on the exact overage")
+    @DisplayName("Must add £0.50 for every kg over 20kg on top of the £8.99 base, charged on the exact overage")
     class Over20KgSurcharge {
 
-        @ParameterizedTest(name = "The one where {0}kg has base \u00a3{1}, surcharge \u00a3{2}, totalling \u00a3{3}")
+        @ParameterizedTest(name = "The one where {0}kg has base £{1}, surcharge £{2}, totalling £{3}")
         @CsvSource({
-                "22.00, 8.99, 1.00,  9.99",   // 2kg over: 2 \u00d7 \u00a30.50 = \u00a31.00
-                "22.50, 8.99, 1.25, 10.24",   // 2.5kg over: 2.5 \u00d7 \u00a30.50 = \u00a31.25
+                "22.00, 8.99, 1.00,  9.99",   // 2kg over: 2 × £0.50 = £1.00
+                "22.50, 8.99, 1.25, 10.24",   // 2.5kg over: 2.5 × £0.50 = £1.25
                 "20.00, 8.99, 0.00,  8.99",   // counter-example: exactly at threshold, no surcharge
         })
         void over20KgSurchargeIsAddedToBaseRate(
@@ -90,10 +90,10 @@ class WeightTiersAcceptanceIT {
     @DisplayName("Must accept only weights greater than 0kg and no more than 50kg")
     class WeightBounds {
 
-        @ParameterizedTest(name = "The one where {0}kg is accepted and costs \u00a3{1}")
+        @ParameterizedTest(name = "The one where {0}kg is accepted and costs £{1}")
         @CsvSource({
                 "0.01, 2.99",    // smallest positive weight is valid
-                "50.00, 23.99",  // boundary: max accepted (\u00a38.99 + 30 \u00d7 \u00a30.50)
+                "50.00, 23.99",  // boundary: max accepted (£8.99 + 30 × £0.50)
         })
         void validBoundaryWeightsAreAccepted(String weightKg, String expectedTotal) {
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
