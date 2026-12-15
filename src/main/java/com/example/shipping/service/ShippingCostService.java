@@ -13,13 +13,15 @@ import java.math.RoundingMode;
 public class ShippingCostService {
 
     private static final BigDecimal MAX_WEIGHT_KG = new BigDecimal("50");
+    private static final BigDecimal ONE_KG = BigDecimal.ONE;
+    private static final BigDecimal FIVE_KG = new BigDecimal("5");
     private static final BigDecimal TWENTY_KG = new BigDecimal("20");
     private static final BigDecimal SURCHARGE_PER_KG = new BigDecimal("0.50");
 
     public ShippingCost calculate(ShippingRequest request) {
         validateWeight(request.weightKg());
 
-        WeightTier tier = WeightTier.forWeight(request.weightKg());
+        WeightTier tier = tierFor(request.weightKg());
         BigDecimal baseRate = tier.baseRate();
 
         BigDecimal surcharge = BigDecimal.ZERO.setScale(2);
@@ -32,6 +34,16 @@ public class ShippingCostService {
 
         BigDecimal totalCost = baseRate.add(surcharge).setScale(2, RoundingMode.HALF_UP);
         return new ShippingCost(totalCost, new ShippingCost.Breakdown(baseRate, surcharge));
+    }
+
+    private WeightTier tierFor(BigDecimal weightKg) {
+        if (weightKg.compareTo(ONE_KG) < 0) {
+            return WeightTier.UNDER_1KG;
+        }
+        if (weightKg.compareTo(FIVE_KG) < 0) {
+            return WeightTier.FROM_1KG;
+        }
+        return WeightTier.FROM_5KG;
     }
 
     private void validateWeight(BigDecimal weightKg) {

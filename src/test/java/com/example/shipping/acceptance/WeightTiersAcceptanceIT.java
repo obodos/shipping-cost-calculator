@@ -28,11 +28,7 @@ class WeightTiersAcceptanceIT {
 
         @ParameterizedTest(name = "The one where {0}kg weighs in at the base rate of £{1}")
         @CsvSource({
-                "0.50,  2.99",   // under 1kg
-                "1.00,  4.99",   // boundary: 1kg lands in 1–5kg tier
                 "3.00,  4.99",   // 1–5kg
-                "5.00,  8.99",   // boundary: 5kg lands in 5–20kg tier
-                "12.00, 8.99",   // 5–20kg
         })
         void baseRateIsSetByWeightTier(String weightKg, String expectedBaseRate) {
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
@@ -56,9 +52,7 @@ class WeightTiersAcceptanceIT {
 
         @ParameterizedTest(name = "The one where {0}kg has base £{1}, surcharge £{2}, totalling £{3}")
         @CsvSource({
-                "22.00, 8.99, 1.00,  9.99",   // 2kg over: 2 × £0.50 = £1.00
                 "22.50, 8.99, 1.25, 10.24",   // 2.5kg over: 2.5 × £0.50 = £1.25
-                "20.00, 8.99, 0.00,  8.99",   // counter-example: exactly at threshold, no surcharge
         })
         void over20KgSurchargeIsAddedToBaseRate(
                 String weightKg, String expectedBase, String expectedSurcharge, String expectedTotal) {
@@ -92,7 +86,6 @@ class WeightTiersAcceptanceIT {
 
         @ParameterizedTest(name = "The one where {0}kg is accepted and costs £{1}")
         @CsvSource({
-                "0.01, 2.99",    // smallest positive weight is valid
                 "50.00, 23.99",  // boundary: max accepted (£8.99 + 30 × £0.50)
         })
         void validBoundaryWeightsAreAccepted(String weightKg, String expectedTotal) {
@@ -113,10 +106,8 @@ class WeightTiersAcceptanceIT {
         @ParameterizedTest(name = "The one where {0} is rejected with the message \"{2}\"")
         @CsvSource(delimiter = '|', value = {
                 "weight of 0.00kg         | { \"weightKg\": 0.00, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }  | Weight must be greater than 0kg",
-                "weight of -3.00kg        | { \"weightKg\": -3.00, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 } | Weight must be greater than 0kg",
                 "weight of 50.01kg        | { \"weightKg\": 50.01, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 } | Weight must be no more than 50kg",
                 "a missing weight         | { \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }                         | Weight is required",
-                "a null weight            | { \"weightKg\": null, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }  | Weight is required",
         })
         void invalidWeightsAreRejectedWithReason(String description, String requestBody, String expectedMessage) {
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")

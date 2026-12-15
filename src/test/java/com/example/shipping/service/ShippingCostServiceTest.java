@@ -14,17 +14,25 @@ import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@DisplayName("Weight-based shipping cost calculation")
 class ShippingCostServiceTest {
 
     private final ShippingCostService service = new ShippingCostService();
 
-    @Test
-    @DisplayName("The one where a 0.50kg domestic parcel has a base rate of £2.99")
-    void baseRateComesFromTheParcelsWeightTier() {
+    @ParameterizedTest(name = "The one where {0}kg weighs in at the base rate of £{1}")
+    @CsvSource({
+            "0.50,  2.99",   // under 1kg
+            "1.00,  4.99",   // boundary: 1kg lands in 1–5kg tier
+            "3.00,  4.99",   // 1–5kg
+            "5.00,  8.99",   // boundary: 5kg lands in 5–20kg tier
+            "12.00, 8.99",   // 5–20kg
+            "20.00, 8.99",   // boundary: 20kg is still the 5–20kg base rate
+    })
+    void baseRateComesFromTheParcelsWeightTier(String weightKg, String expectedBaseRate) {
         ShippingCost cost = service.calculate(new ShippingRequest(
-                new BigDecimal("0.50"), DistanceZone.DOMESTIC, new BigDecimal("10.00")));
+                new BigDecimal(weightKg), DistanceZone.DOMESTIC, new BigDecimal("10.00")));
 
-        assertThat(cost.breakdown().baseRate()).isEqualByComparingTo("2.99");
+        assertThat(cost.breakdown().baseRate()).isEqualByComparingTo(expectedBaseRate);
     }
 
     @ParameterizedTest(name = "The one where {0}kg has surcharge £{1} and total £{2}")
@@ -32,6 +40,7 @@ class ShippingCostServiceTest {
             "22.00, 1.00, 9.99",   // 2kg over: 2 × £0.50 = £1.00
             "20.00, 0.00, 8.99",   // counter-example: at the threshold, no surcharge
             "22.50, 1.25, 10.24",  // part-kilograms charged proportionally
+            "20.01, 0.01, 9.00",   // 0.005 rounds HALF_UP to 0.01
     })
     void over20KgSurchargeIsAddedToBaseRate(String weightKg, String expectedSurcharge, String expectedTotal) {
         ShippingCost cost = service.calculate(new ShippingRequest(
@@ -41,19 +50,37 @@ class ShippingCostServiceTest {
         assertThat(cost.totalCost()).isEqualByComparingTo(expectedTotal);
     }
 
-    @Test
-    @DisplayName("The one where 0.00kg is rejected as a validation error")
-    void zeroWeightIsRejected() {
+    @ParameterizedTest(name = "The one where {0}kg is accepted and costs £{1}")
+    @CsvSource({
+            "0.01,  2.99",    // smallest positive weight is valid
+            "50.00, 23.99",   // boundary: max accepted (£8.99 + 30 × £0.50)
+    })
+    void validBoundaryWeightsAreAccepted(String weightKg, String expectedTotal) {
+        ShippingCost cost = service.calculate(new ShippingRequest(
+                new BigDecimal(weightKg), DistanceZone.DOMESTIC, new BigDecimal("10.00")));
+
+        assertThat(cost.totalCost()).isEqualByComparingTo(expectedTotal);
+    }
+
+    @ParameterizedTest(name = "The one where {0}kg is rejected with \"{1}\"")
+    @CsvSource({
+            "0.00,  Weight must be greater than 0kg",
+            "-3.00, Weight must be greater than 0kg",
+            "50.01, Weight must be no more than 50kg",
+    })
+    void outOfBoundsWeightsAreRejected(String weightKg, String expectedMessage) {
         assertThatThrownBy(() -> service.calculate(new ShippingRequest(
-                new BigDecimal("0.00"), DistanceZone.DOMESTIC, new BigDecimal("10.00"))))
-                .isInstanceOf(InvalidWeightException.class);
+                new BigDecimal(weightKg), DistanceZone.DOMESTIC, new BigDecimal("10.00"))))
+                .isInstanceOf(InvalidWeightException.class)
+                .hasMessage(expectedMessage);
     }
 
     @Test
-    @DisplayName("The one where 50.01kg is rejected as a validation error")
-    void weightAbove50KgIsRejected() {
+    @DisplayName("The one where a missing weight is rejected with \"Weight is required\"")
+    void missingWeightIsRejected() {
         assertThatThrownBy(() -> service.calculate(new ShippingRequest(
-                new BigDecimal("50.01"), DistanceZone.DOMESTIC, new BigDecimal("10.00"))))
-                .isInstanceOf(InvalidWeightException.class);
+                null, DistanceZone.DOMESTIC, new BigDecimal("10.00"))))
+                .isInstanceOf(InvalidWeightException.class)
+                .hasMessage("Weight is required");
     }
 }
