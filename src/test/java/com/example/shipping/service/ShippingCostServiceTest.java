@@ -1,6 +1,7 @@
 package com.example.shipping.service;
 
 import com.example.shipping.exception.InvalidWeightException;
+import com.example.shipping.exception.InvalidZoneException;
 import com.example.shipping.model.DistanceZone;
 import com.example.shipping.model.ShippingCost;
 import com.example.shipping.model.ShippingRequest;
@@ -73,6 +74,30 @@ class ShippingCostServiceTest {
                 new BigDecimal(weightKg), DistanceZone.DOMESTIC, new BigDecimal("10.00"))))
                 .isInstanceOf(InvalidWeightException.class)
                 .hasMessage(expectedMessage);
+    }
+
+    @ParameterizedTest(name = "The one where {0}kg {1}: zoned rate £{2}")
+    @CsvSource({
+            "3.00,  DOMESTIC,      4.99",   // ×1.0 — counter-example: Domestic leaves the rate unchanged
+            "3.00,  EUROPEAN,      7.49",   // ×1.5, £4.99 × 1.5 = £7.485 → £7.49 HALF_UP
+            "3.00,  INTERNATIONAL, 12.48",  // ×2.5
+            "22.00, EUROPEAN,      14.99",  // ×1.5 on surcharge-inclusive rate: £8.99+£1.00=£9.99 → £14.985 → £14.99
+    })
+    void zoneMultiplierAppliedToWeightBasedRate(String weightKg, DistanceZone zone, String expectedZonedRate) {
+        ShippingCost cost = service.calculate(new ShippingRequest(
+                new BigDecimal(weightKg), zone, new BigDecimal("10.00")));
+
+        assertThat(cost.breakdown().zonedRate()).isEqualByComparingTo(expectedZonedRate);
+        assertThat(cost.totalCost()).isEqualByComparingTo(expectedZonedRate);
+    }
+
+    @Test
+    @DisplayName("The one where a missing zone is rejected with \"Zone is required\"")
+    void missingZoneIsRejected() {
+        assertThatThrownBy(() -> service.calculate(new ShippingRequest(
+                new BigDecimal("3.00"), null, new BigDecimal("10.00"))))
+                .isInstanceOf(InvalidZoneException.class)
+                .hasMessage("Zone is required");
     }
 
     @Test

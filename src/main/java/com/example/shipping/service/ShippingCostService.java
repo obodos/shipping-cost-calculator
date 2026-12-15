@@ -1,6 +1,8 @@
 package com.example.shipping.service;
 
 import com.example.shipping.exception.InvalidWeightException;
+import com.example.shipping.exception.InvalidZoneException;
+import com.example.shipping.model.DistanceZone;
 import com.example.shipping.model.ShippingCost;
 import com.example.shipping.model.ShippingRequest;
 import com.example.shipping.model.WeightTier;
@@ -20,6 +22,7 @@ public class ShippingCostService {
 
     public ShippingCost calculate(ShippingRequest request) {
         validateWeight(request.weightKg());
+        validateZone(request.zone());
 
         WeightTier tier = tierFor(request.weightKg());
         BigDecimal baseRate = tier.baseRate();
@@ -32,8 +35,11 @@ public class ShippingCostService {
                     .setScale(2, RoundingMode.HALF_UP);
         }
 
-        BigDecimal totalCost = baseRate.add(surcharge).setScale(2, RoundingMode.HALF_UP);
-        return new ShippingCost(totalCost, new ShippingCost.Breakdown(baseRate, surcharge));
+        BigDecimal weightBasedRate = baseRate.add(surcharge).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal zonedRate = weightBasedRate
+                .multiply(request.zone().multiplier())
+                .setScale(2, RoundingMode.HALF_UP);
+        return new ShippingCost(zonedRate, new ShippingCost.Breakdown(baseRate, surcharge, zonedRate));
     }
 
     private WeightTier tierFor(BigDecimal weightKg) {
@@ -44,6 +50,12 @@ public class ShippingCostService {
             return WeightTier.FROM_1KG;
         }
         return WeightTier.FROM_5KG;
+    }
+
+    private void validateZone(DistanceZone zone) {
+        if (zone == null) {
+            throw new InvalidZoneException("Zone is required");
+        }
     }
 
     private void validateWeight(BigDecimal weightKg) {
