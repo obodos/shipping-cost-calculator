@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -123,6 +124,20 @@ class WeightTiersAcceptanceIT {
                     .content("""
                             { "weightKg": %s, "zone": "DOMESTIC", "orderTotal": 10.00 }
                             """.formatted(weightKg))
+                    .exchange();
+
+            assertThat(result).hasStatus(400);
+        }
+
+        @ParameterizedTest(name = "The one where the weight is missing from {0} and is rejected as a validation error")
+        @ValueSource(strings = {
+                "{ \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }",
+                "{ \"weightKg\": null, \"zone\": \"DOMESTIC\", \"orderTotal\": 10.00 }",
+        })
+        void missingWeightIsRejected(String requestBody) {
+            MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(requestBody)
                     .exchange();
 
             assertThat(result).hasStatus(400);

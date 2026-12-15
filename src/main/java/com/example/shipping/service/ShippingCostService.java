@@ -35,6 +35,9 @@ public class ShippingCostService {
     }
 
     private void validateWeight(BigDecimal weightKg) {
+        if (weightKg == null) {
+            throw new InvalidWeightException("Weight is required");
+        }
         if (weightKg.compareTo(BigDecimal.ZERO) <= 0) {
             throw new InvalidWeightException("Weight must be greater than 0kg");
         }
