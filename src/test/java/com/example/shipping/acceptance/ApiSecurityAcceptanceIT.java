@@ -74,7 +74,7 @@ class ApiSecurityAcceptanceIT {
             assertRate(result, "$.zoneMultipliers.DOMESTIC", "1.0");
             assertRate(result, "$.zoneMultipliers.EUROPEAN", "1.5");
             assertRate(result, "$.zoneMultipliers.INTERNATIONAL", "2.5");
-            assertRate(result, "$.freeShippingThreshold", "75.00");
+            assertRate(result, "$.freeShippingThreshold", "50.00");
         }
 
         @Test

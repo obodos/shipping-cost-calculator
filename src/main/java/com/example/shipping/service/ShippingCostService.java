@@ -23,7 +23,7 @@ public class ShippingCostService {
     private static final BigDecimal FIVE_KG = new BigDecimal("5");
     private static final BigDecimal TWENTY_KG = new BigDecimal("20");
     private static final BigDecimal SURCHARGE_PER_KG = new BigDecimal("0.50");
-    private static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("75.00");
+    private static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("50.00");
 
     public ShippingCost calculate(ShippingRequest request) {
         validateWeight(request.weightKg());
@@ -46,7 +46,7 @@ public class ShippingCostService {
                 .multiply(request.zone().multiplier())
                 .setScale(2, RoundingMode.HALF_UP);
 
-        boolean freeShipping = request.zone() == DistanceZone.DOMESTIC
+        boolean freeShipping = (request.zone() == DistanceZone.DOMESTIC || request.zone() == DistanceZone.EUROPEAN)
                 && request.orderTotal().compareTo(FREE_SHIPPING_THRESHOLD) >= 0;
         BigDecimal totalCost = freeShipping ? BigDecimal.ZERO.setScale(2) : zonedRate;
 

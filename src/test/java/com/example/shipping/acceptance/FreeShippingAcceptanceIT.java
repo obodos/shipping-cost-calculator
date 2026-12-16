@@ -17,27 +17,27 @@ import static org.assertj.core.api.InstanceOfAssertFactories.BIG_DECIMAL;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@DisplayName("Free Shipping for Qualifying Domestic Orders")
+@DisplayName("Free Shipping for Qualifying Domestic and European Orders")
 class FreeShippingAcceptanceIT {
 
     @Autowired
     private MockMvcTester mvc;
 
     @Nested
-    @DisplayName("Must charge £0.00 shipping when a domestic order's total is £75.00 or more")
-    class DomesticOrderOverThresholdGetsFreeShipping {
+    @DisplayName("Must charge £0.00 shipping when a domestic or European order's total is £50.00 or more")
+    class QualifyingOrderGetsFreeShipping {
 
-        // Headline example only — the £75.00 / £74.99 boundaries are enumerated at the service tier.
-        @Test
-        @DisplayName("The one where a domestic 3kg order of £80.00 costs £0.00")
-        void domesticOrderAtOrAboveThresholdGetsFreeShipping() {
+        // Headline example only — the £50.00 / £49.99 boundaries are enumerated at the service tier.
+        @ParameterizedTest(name = "The one where a {0} 3kg order of £80.00 costs £0.00")
+        @CsvSource({"DOMESTIC", "EUROPEAN"})
+        void domesticOrEuropeanOrderAboveThresholdGetsFreeShipping(String zone) {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
                     .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
-                            { "weightKg": 3.00, "zone": "DOMESTIC", "orderTotal": 80.00 }
-                            """)
+                            { "weightKg": 3.00, "zone": "%s", "orderTotal": 80.00 }
+                            """.formatted(zone))
                     .exchange();
 
             assertThat(result).hasStatusOk();
@@ -52,19 +52,18 @@ class FreeShippingAcceptanceIT {
     }
 
     @Nested
-    @DisplayName("Must never give free shipping to European or international orders")
-    class NonDomesticOrdersNeverGetFreeShipping {
+    @DisplayName("Must never give free shipping to international orders")
+    class InternationalOrdersNeverGetFreeShipping {
 
-        // One representative zone — both zones are enumerated at the service tier.
         @Test
-        @DisplayName("The one where a 3kg European order of £200.00 costs £7.49 with no free shipping")
-        void nonDomesticOrdersNeverGetFreeShipping() {
+        @DisplayName("The one where a 3kg international order of £200.00 costs £12.48 with no free shipping")
+        void internationalOrdersNeverGetFreeShipping() {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
                     .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
-                            { "weightKg": 3.00, "zone": "EUROPEAN", "orderTotal": 200.00 }
+                            { "weightKg": 3.00, "zone": "INTERNATIONAL", "orderTotal": 200.00 }
                             """)
                     .exchange();
 
@@ -72,7 +71,7 @@ class FreeShippingAcceptanceIT {
             assertThat(result).bodyJson()
                     .extractingPath("$.totalCost")
                     .convertTo(BIG_DECIMAL)
-                    .isEqualByComparingTo("7.49");
+                    .isEqualByComparingTo("12.48");
             assertThat(result).bodyJson()
                     .extractingPath("$.breakdown.freeShippingApplied")
                     .isEqualTo(false);
@@ -114,14 +113,14 @@ class FreeShippingAcceptanceIT {
         }
 
         @Test
-        @DisplayName("The one where a £60.00 domestic order returns freeShippingApplied: false and totalCost equal to the zoned rate (counter-example)")
+        @DisplayName("The one where a £40.00 domestic order returns freeShippingApplied: false and totalCost equal to the zoned rate (counter-example)")
         void nonQualifyingOrderShowsFreeShippingAppliedFalse() {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
                     .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
-                            { "weightKg": 3.00, "zone": "DOMESTIC", "orderTotal": 60.00 }
+                            { "weightKg": 3.00, "zone": "DOMESTIC", "orderTotal": 40.00 }
                             """)
                     .exchange();
 

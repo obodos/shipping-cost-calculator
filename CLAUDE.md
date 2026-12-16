@@ -151,7 +151,7 @@ The reusable part of the starter — works for any domain:
 A Spring Boot REST service that calculates shipping costs based on parcel weight, destination zone, and order value.
 
 - **Architecture:** `controller/` (REST, no logic) → `service/` (`ShippingCostService`, pure calculation, no DB) → `model/` (`ShippingRequest`, `ShippingCost`, enums `WeightTier`, `DistanceZone`).
-- **Processing order:** (1) base rate from weight tier → (2) zone multiplier (domestic ×1.0, European ×1.5, international ×2.5) → (3) free-shipping check (domestic order total ≥ £75.00 → £0.00). The order matters; every spec and test follows it.
+- **Processing order:** (1) base rate from weight tier → (2) zone multiplier (domestic ×1.0, European ×1.5, international ×2.5) → (3) free-shipping check (domestic or European order total ≥ £50.00 → £0.00). The order matters; every spec and test follows it.
 - **Money:** `BigDecimal`, scale 2, `RoundingMode.HALF_UP`, compare with `compareTo()`.
 - **API:** `POST /api/shipping/calculate` taking `{ weightKg, zone, orderTotal }` and returning `{ totalCost, breakdown: { baseRate, zoneMultiplier, zonedRate, freeShippingApplied } }`.
 - **Spec files:** `weight-tiers.specs.md`, `distance-zones.specs.md`, `free-shipping.specs.md`, `api-security.specs.md`.

@@ -23,13 +23,13 @@ A key is valid only if it matches the key configured for the USER or ADMIN role.
 
 ### Rule: Must grant access according to the role attached to the presented key
 
-Every key is bound to exactly one role. **ADMIN inherits USER access**: an ADMIN key may call everything a USER may, plus admin-only endpoints. The admin rates response is the full rate table: weight-tier base rates, zone multipliers (domestic ×1.0, European ×1.5, international ×2.5) and the £75.00 free-shipping threshold.
+Every key is bound to exactly one role. **ADMIN inherits USER access**: an ADMIN key may call everything a USER may, plus admin-only endpoints. The admin rates response is the full rate table: weight-tier base rates, zone multipliers (domestic ×1.0, European ×1.5, international ×2.5) and the £50.00 free-shipping threshold.
 
 ```json
 {
   "weightTiers": { "UNDER_1KG": 2.99, "FROM_1KG": 4.99, "FROM_5KG": 8.99 },
   "zoneMultipliers": { "DOMESTIC": 1.0, "EUROPEAN": 1.5, "INTERNATIONAL": 2.5 },
-  "freeShippingThreshold": 75.00
+  "freeShippingThreshold": 50.00
 }
 ```
 

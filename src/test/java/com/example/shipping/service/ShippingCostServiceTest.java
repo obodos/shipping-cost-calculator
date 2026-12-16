@@ -112,16 +112,19 @@ class ShippingCostServiceTest {
                 .hasMessage("Weight is required");
     }
 
-    @ParameterizedTest(name = "The one where a domestic 3kg order of £{0} costs £{1} (freeShippingApplied={2})")
+    @ParameterizedTest(name = "The one where a {0} 3kg order of £{1} costs £{2} (freeShippingApplied={3})")
     @CsvSource({
-            "80.00, 0.00, true",   // normal case — above threshold
-            "75.00, 0.00, true",   // boundary — exactly at threshold: qualifies
-            "74.99, 4.99, false",  // boundary — one penny below: pays full zoned rate
+            "DOMESTIC, 80.00, 0.00, true",   // normal case — above threshold
+            "DOMESTIC, 50.00, 0.00, true",   // boundary — exactly at threshold: qualifies
+            "DOMESTIC, 49.99, 4.99, false",  // boundary — one penny below: pays full zoned rate
+            "EUROPEAN, 80.00, 0.00, true",
+            "EUROPEAN, 50.00, 0.00, true",
+            "EUROPEAN, 49.99, 7.49, false",
     })
-    void domesticOrderAtOrAboveThresholdGetsFreeShipping(
-            String orderTotal, String expectedTotalCost, boolean expectedFreeShippingApplied) {
+    void domesticOrEuropeanOrderAtOrAboveThresholdGetsFreeShipping(
+            DistanceZone zone, String orderTotal, String expectedTotalCost, boolean expectedFreeShippingApplied) {
         ShippingCost cost = service.calculate(new ShippingRequest(
-                new BigDecimal("3.00"), DistanceZone.DOMESTIC, new BigDecimal(orderTotal)));
+                new BigDecimal("3.00"), zone, new BigDecimal(orderTotal)));
 
         assertThat(cost.totalCost()).isEqualByComparingTo(expectedTotalCost);
         assertThat(cost.breakdown().freeShippingApplied()).isEqualTo(expectedFreeShippingApplied);
@@ -145,16 +148,13 @@ class ShippingCostServiceTest {
                 .hasMessage("Order total must not be negative");
     }
 
-    @ParameterizedTest(name = "The one where a {0} 3kg order of £200.00 still costs £{1}")
-    @CsvSource({
-            "EUROPEAN,      7.49",
-            "INTERNATIONAL, 12.48",
-    })
-    void nonDomesticOrdersNeverGetFreeShipping(DistanceZone zone, String expectedTotalCost) {
+    @Test
+    @DisplayName("The one where an international 3kg order of £200.00 still costs £12.48")
+    void internationalOrdersNeverGetFreeShipping() {
         ShippingCost cost = service.calculate(new ShippingRequest(
-                new BigDecimal("3.00"), zone, new BigDecimal("200.00")));
+                new BigDecimal("3.00"), DistanceZone.INTERNATIONAL, new BigDecimal("200.00")));
 
-        assertThat(cost.totalCost()).isEqualByComparingTo(expectedTotalCost);
+        assertThat(cost.totalCost()).isEqualByComparingTo("12.48");
         assertThat(cost.breakdown().freeShippingApplied()).isFalse();
     }
 
@@ -171,6 +171,6 @@ class ShippingCostServiceTest {
         assertThat(rates.zoneMultipliers().get(DistanceZone.DOMESTIC)).isEqualByComparingTo("1.0");
         assertThat(rates.zoneMultipliers().get(DistanceZone.EUROPEAN)).isEqualByComparingTo("1.5");
         assertThat(rates.zoneMultipliers().get(DistanceZone.INTERNATIONAL)).isEqualByComparingTo("2.5");
-        assertThat(rates.freeShippingThreshold()).isEqualByComparingTo("75.00");
+        assertThat(rates.freeShippingThreshold()).isEqualByComparingTo("50.00");
     }
 }
