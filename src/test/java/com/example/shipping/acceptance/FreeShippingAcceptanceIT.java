@@ -33,6 +33,7 @@ class FreeShippingAcceptanceIT {
         void domesticOrderAtOrAboveThresholdGetsFreeShipping() {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             { "weightKg": 3.00, "zone": "DOMESTIC", "orderTotal": 80.00 }
@@ -60,6 +61,7 @@ class FreeShippingAcceptanceIT {
         void nonDomesticOrdersNeverGetFreeShipping() {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             { "weightKg": 3.00, "zone": "EUROPEAN", "orderTotal": 200.00 }
@@ -86,6 +88,7 @@ class FreeShippingAcceptanceIT {
         void qualifyingOrderShowsFreeShippingAppliedAndPreservesBreakdownRates() {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             { "weightKg": 3.00, "zone": "DOMESTIC", "orderTotal": 80.00 }
@@ -115,6 +118,7 @@ class FreeShippingAcceptanceIT {
         void nonQualifyingOrderShowsFreeShippingAppliedFalse() {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             { "weightKg": 3.00, "zone": "DOMESTIC", "orderTotal": 60.00 }
@@ -146,6 +150,7 @@ class FreeShippingAcceptanceIT {
                 String description, String requestBody, String expectedError) {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(requestBody)
                     .exchange();
@@ -161,6 +166,7 @@ class FreeShippingAcceptanceIT {
         void zeroOrderTotalIsAcceptedAndDoesNotQualify() {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             { "weightKg": 3.00, "zone": "DOMESTIC", "orderTotal": 0.00 }

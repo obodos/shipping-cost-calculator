@@ -4,8 +4,10 @@ import com.example.shipping.exception.InvalidOrderTotalException;
 import com.example.shipping.exception.InvalidWeightException;
 import com.example.shipping.exception.InvalidZoneException;
 import com.example.shipping.model.DistanceZone;
+import com.example.shipping.model.RateTable;
 import com.example.shipping.model.ShippingCost;
 import com.example.shipping.model.ShippingRequest;
+import com.example.shipping.model.WeightTier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -154,5 +156,21 @@ class ShippingCostServiceTest {
 
         assertThat(cost.totalCost()).isEqualByComparingTo(expectedTotalCost);
         assertThat(cost.breakdown().freeShippingApplied()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The one where the rate table lists every tier, every zone and the free-shipping threshold")
+    void rateTableListsEveryRate() {
+        RateTable rates = service.rateTable();
+
+        assertThat(rates.weightTiers()).hasSize(3);
+        assertThat(rates.weightTiers().get(WeightTier.UNDER_1KG)).isEqualByComparingTo("2.99");
+        assertThat(rates.weightTiers().get(WeightTier.FROM_1KG)).isEqualByComparingTo("4.99");
+        assertThat(rates.weightTiers().get(WeightTier.FROM_5KG)).isEqualByComparingTo("8.99");
+        assertThat(rates.zoneMultipliers()).hasSize(3);
+        assertThat(rates.zoneMultipliers().get(DistanceZone.DOMESTIC)).isEqualByComparingTo("1.0");
+        assertThat(rates.zoneMultipliers().get(DistanceZone.EUROPEAN)).isEqualByComparingTo("1.5");
+        assertThat(rates.zoneMultipliers().get(DistanceZone.INTERNATIONAL)).isEqualByComparingTo("2.5");
+        assertThat(rates.freeShippingThreshold()).isEqualByComparingTo("75.00");
     }
 }

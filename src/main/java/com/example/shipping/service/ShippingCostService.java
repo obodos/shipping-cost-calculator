@@ -4,6 +4,7 @@ import com.example.shipping.exception.InvalidOrderTotalException;
 import com.example.shipping.exception.InvalidWeightException;
 import com.example.shipping.exception.InvalidZoneException;
 import com.example.shipping.model.DistanceZone;
+import com.example.shipping.model.RateTable;
 import com.example.shipping.model.ShippingCost;
 import com.example.shipping.model.ShippingRequest;
 import com.example.shipping.model.WeightTier;
@@ -11,6 +12,8 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.EnumMap;
+import java.util.Map;
 
 @Service
 public class ShippingCostService {
@@ -48,6 +51,18 @@ public class ShippingCostService {
         BigDecimal totalCost = freeShipping ? BigDecimal.ZERO.setScale(2) : zonedRate;
 
         return new ShippingCost(totalCost, new ShippingCost.Breakdown(baseRate, surcharge, zonedRate, freeShipping));
+    }
+
+    public RateTable rateTable() {
+        Map<WeightTier, BigDecimal> weightTiers = new EnumMap<>(WeightTier.class);
+        for (WeightTier tier : WeightTier.values()) {
+            weightTiers.put(tier, tier.baseRate());
+        }
+        Map<DistanceZone, BigDecimal> zoneMultipliers = new EnumMap<>(DistanceZone.class);
+        for (DistanceZone zone : DistanceZone.values()) {
+            zoneMultipliers.put(zone, zone.multiplier());
+        }
+        return new RateTable(weightTiers, zoneMultipliers, FREE_SHIPPING_THRESHOLD);
     }
 
     private WeightTier tierFor(BigDecimal weightKg) {

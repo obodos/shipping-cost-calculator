@@ -37,6 +37,7 @@ class WeightTiersAcceptanceIT {
         })
         void baseRateIsSetByWeightTier(String weightKg, String expectedBaseRate) {
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             { "weightKg": %s, "zone": "DOMESTIC", "orderTotal": 10.00 }
@@ -65,6 +66,7 @@ class WeightTiersAcceptanceIT {
                 String weightKg, String expectedBase, String expectedSurcharge, String expectedTotal) {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             { "weightKg": %s, "zone": "DOMESTIC", "orderTotal": 10.00 }
@@ -98,6 +100,7 @@ class WeightTiersAcceptanceIT {
         })
         void validBoundaryWeightsAreAccepted(String weightKg, String expectedTotal) {
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             { "weightKg": %s, "zone": "DOMESTIC", "orderTotal": 10.00 }
@@ -121,6 +124,7 @@ class WeightTiersAcceptanceIT {
         })
         void invalidWeightsAreRejectedWithReason(String description, String requestBody, String expectedMessage) {
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(requestBody)
                     .exchange();

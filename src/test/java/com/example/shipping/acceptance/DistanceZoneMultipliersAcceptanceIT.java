@@ -36,6 +36,7 @@ class DistanceZoneMultipliersAcceptanceIT {
         void zoneMultiplierAppliedToWeightBasedRate(String weightKg, String zone, String expectedZonedRate) {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             { "weightKg": %s, "zone": "%s", "orderTotal": 10.00 }
@@ -68,6 +69,7 @@ class DistanceZoneMultipliersAcceptanceIT {
                 String description, String requestBody, String expectedError) {
 
             MvcTestResult result = mvc.post().uri("/api/shipping/calculate")
+                    .header(TestApiKeys.HEADER, TestApiKeys.USER)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(requestBody)
                     .exchange();
