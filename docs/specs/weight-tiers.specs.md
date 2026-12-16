@@ -46,6 +46,7 @@ Weights outside this range are rejected as a validation error. The upper bound o
 | 0.00 | Rejected (validation error) | Zero weight not allowed |
 | −3.00 | Rejected (validation error) | Negative weight not allowed |
 | 50.01 | Rejected (validation error) | Above the 50kg maximum |
+| (missing or null) | Rejected (validation error) | Weight is required |
 
 The 0.00, −3.00 and 50.01 rows are the counter-examples — the valid range is `0 < weight ≤ 50`.
 
@@ -55,4 +56,5 @@ The 0.00, −3.00 and 50.01 rows are the counter-examples — the valid range is
 
 - **Fractional overage in the over-20kg tier:** charged on the exact overage, £0.50 × (weight − 20), `BigDecimal` scale 2, HALF_UP.
 - **Maximum weight:** 50kg inclusive; weights above 50kg are rejected.
+- **Error handling:** `GlobalExceptionHandler` in the `exception` package turns the rejection into a 400 with `{ "error": "<message>" }`.
 - **Out of scope:** destination zone multipliers and free-shipping rules (covered by their own specs).
