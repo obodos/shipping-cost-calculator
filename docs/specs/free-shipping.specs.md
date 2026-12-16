@@ -58,4 +58,5 @@ The negative and missing rows are the counter-examples.
 - **Order:** the free-shipping check is step 3, after the weight rate and zone multiplier.
 - **Validation:** missing or negative `orderTotal` returns 400. There is no default.
 - **Error messages:** the 400 body is `{ "error": "<message>" }` with "Order total is required" for a missing or null `orderTotal`, and "Order total must not be negative" for a negative one.
+- **Error handling:** `GlobalExceptionHandler` in the `exception` package turns the rejection into a 400 with `{ "error": "<message>" }`.
 - **Out of scope:** discounts, tax, currencies other than GBP, and the weight-tier and zone calculations. These are covered by their own specs.

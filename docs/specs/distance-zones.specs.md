@@ -40,4 +40,5 @@ The **LUNAR** and **missing** rows are the counter-examples: only the three defi
 - **Zone multipliers:** Domestic ×1.0, European ×1.5, International ×2.5.
 - **Order:** zone multiplier is step 2 — applied to the full weight-based rate (base + surcharge) from the weight-tiers spec, before the free-shipping check.
 - **Missing/null zone:** rejected as a validation error; no default to Domestic.
+- **Error handling:** `GlobalExceptionHandler` in the `exception` package turns the rejection into a 400 with `{ "error": "<message>" }`.
 - **Out of scope:** the free-shipping check (its own spec) and weight-tier base-rate calculation (weight-tiers spec).
